@@ -22,10 +22,22 @@ static int food_nr;
 static int festival_nr;
 static int player_nr;
 
+#if 0
 static int player_credit[MAX_PLAYER];
 static int player_energy[MAX_PLAYER];
 static int player_position[MAX_PLAYER];
 static char player_name[MAX_PLAYER][MAX_CHARNAME];
+#endif
+
+typedef struct {
+    int credit;
+    int energy;
+    int position;
+    char name[MAX_CHARNAME];
+    int isGraduate;
+} smm_player_t;
+
+smm_player_t player[MAX_PLAYER];
 
 //function prototypes
 #if 0
@@ -48,10 +60,11 @@ void generatePlayers(int n, int initEnergy)
     for(i=0; i<n; i++)
     {
         printf("%i'th player name : ");
-        scanf("%s", &player_name[i][0]);
-        player_credit[i] = 0;
-        player_energy[i] = initEnergy;
-        player_position[i] = 0;
+        scanf("%s", &player[i].name[0]);
+        player[i].credit = 0;
+        player[i].energy = initEnergy;
+        player[i].position = 0;
+        player[i].isGraduate = 0;
         //
     }
 }
@@ -95,10 +108,21 @@ int rolldie(int player)
 //action code when a player stays at a node
 void actionNode(int player)
 {
+    int type; // 지금 플레이어가 있는 칸의 유형 (type 값)
+
     switch(type)
     {
         //case lecture:
+        case SMMNODE_TYPE_LECTURE:
+        {
+            void* nodePtr;
+            //store the parameter set
+            nodePtr = smmObj_genNodeGradeObj(name, type, credit, energy, grade);
+            smmdb_addTail(LISTNO_OFFSET_GRADE+player, nodePtr);
+        }
+
         default:
+        
             break;
     }
 }
@@ -133,8 +157,10 @@ int main(int argc, const char * argv[]) {
     printf("Reading board component......\n");
     while (4 == fscanf(fp, "%s %i %i %i", name, &type, &credit, &energy)) //read a node parameter set
     {
+        void* nodePtr;
         //store the parameter set
-        smmObj_genNode(name, type, credit, energy);
+        nodePtr = smmObj_genNodeGradeObj(name, type, credit, energy, 0);
+        smmdb_addTail(LISTNO_NODE, nodePtr);
     }
     fclose(fp);
     printf("Total number of board nodes : %i\n", board_nr);
@@ -190,7 +216,7 @@ int main(int argc, const char * argv[]) {
     
     
     //3. SM Marble game starts ---------------------------------------------------------------------------------
-    while () //is anybody graduated?
+    while (1) //is anybody graduated?
     {
         int die_result;
         
@@ -199,20 +225,20 @@ int main(int argc, const char * argv[]) {
         
         //4-2. die rolling (if not in experiment)
         die_result = rolldie();
-        pos = pos + die_result;
+        //pos = pos + die_result;
 
-        printf("node %i : %s, %i, %i, %i\n",
-            smmObj_getBoardName(pos),
-            smmObj_getBoardType(pos),
-            smmObj_getBoardCredit(pos),
-            smmObj_getBoardEnergy(pos);
+        printf("node %i : %s, %i, %i, %i\n", pos,
+            smmObj_getNodeGradeName(smmdb_getData(LISTNO_NODE, pos)),
+            smmObj_getNodeGradeType(smmdb_getData(LISTNO_NODE, pos)),
+            smmObj_getNodeGradeCredit(pos),
+            smmObj_getNodeGradeEnergy(pos);
 
         
         //4-3. go forward
-        //goForward();
+        goForward();
 
 		//4-4. take action at the destination node of the board
-        //actionNode();
+        actionNode();
         
         //4-5. next turn
         
