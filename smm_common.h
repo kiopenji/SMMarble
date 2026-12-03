@@ -8,8 +8,7 @@
 #ifndef smm_common_h
 #define smm_common_h
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stdlib.h>     //malloc, free, NULL (표준 입출력 stdio.h는 main.c에서만 include)
 
 #define MAX_CHARNAME                200
 

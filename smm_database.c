@@ -9,7 +9,7 @@
 #include "smm_database.h"
 
 #define LIST_END            -1
-#define MAX_LIST            LISTNO_OFFSET_GRADE+MAX_PLAYER
+#define MAX_LIST            (LISTNO_OFFSET_GRADE+MAX_PLAYER)
 
 //node definition for linked list
 typedef struct node{
@@ -42,24 +42,20 @@ static node_t* genNode(void)
 
 static node_t* smmList(int list_nr, int index)
 {
-    node_t* ndPtr = list_database[list_nr];
+    node_t* ndPtr;
+
+    //return for wrong input (배열 접근 전에 먼저 확인, 에러 출력은 main.c에서 반환값으로 판단)
+    if (list_nr < 0 || list_nr >= MAX_LIST)
+        return NULL;
+    if (index < 0 || index >= list_cnt[list_nr])
+        return NULL;
+
+    ndPtr = list_database[list_nr];
     if (listPtr[list_nr] != NULL && listPtr[list_nr]->index <= index)
     {
         ndPtr = listPtr[list_nr];
     }
-    
-    //return for wrong input
-    if (index <-1)
-    {
-        printf("[ERROR] smmList() : either list is null or index is wrong! (offset : %i)\n", index);
-        return NULL;
-    }
-    if (index >= list_cnt[list_nr])
-    {
-        printf("[ERROR] smmList() : index is larger than length (len:%i, index:%i)\n", list_cnt[list_nr], index);
-        return NULL;
-    }
-    
+
     //repeat travelling until the node is the end or offset becomes 0
     while (ndPtr != NULL)
     {
@@ -104,19 +100,13 @@ int smmdb_addTail(int list_nr, void* obj)
     node_t* newNdPtr;
     
     //parameter checking
-    if (obj == NULL)
-    {
-        printf("[ERROR] smmdb_addTail() : Failed to do addTail : input object indicates NULL!\n");
+    if (list_nr < 0 || list_nr >= MAX_LIST || obj == NULL)
         return -1;
-    }
-    
+
     //generate new node
     newNdPtr = genNode();
     if (newNdPtr == NULL)
-    {
-        printf("[ERROR] smmdb_addTail() : Failed to do addTail : Failed to create a node\n");
         return -1; //indicate to the upper function that node addition is failed
-    }
     newNdPtr->obj = obj;
     
     //add node to the list tail
@@ -154,16 +144,19 @@ int smmdb_deleteData(int list_nr, int index)
     
     //parameter checking
     if ( (delNdPtr = smmList(list_nr, index)) == NULL)
-    {
-        printf("[ERROR] smmdb_deleteData() : Failed to do deleteData : input index is invalid (%i)!\n", index);
         return -1;
-    }
-    
+
     ndPrevPtr = delNdPtr->prev;
     if (ndPrevPtr != NULL)
     {
         ndPrevPtr->next = delNdPtr->next;
     }
+    else
+    {
+        list_database[list_nr] = delNdPtr->next;    //첫 노드를 지우면 head 갱신
+    }
+    if (listPtr[list_nr] == delNdPtr)
+        listPtr[list_nr] = NULL;                    //지워진 노드를 가리키지 않도록
     ndNextPtr = delNdPtr->next;
     if (ndNextPtr != NULL)
     {
@@ -196,6 +189,8 @@ int smmdb_deleteData(int list_nr, int index)
 */
 int smmdb_len(int list_nr)
 {
+    if (list_nr < 0 || list_nr >= MAX_LIST)
+        return 0;
     return list_cnt[list_nr];
 }
 
@@ -216,9 +211,6 @@ void* smmdb_getData(int list_nr, int index)
         obj = (void*)ndPtr->obj;
         listPtr[list_nr] = ndPtr;
     }
-    
-    if (obj == NULL)
-        printf("[ERROR] smmdb_getData() : there is no data of index %i\n", index);
-    
-    return obj;
+
+    return obj;     //없으면 NULL (에러 출력은 main.c에서)
 }

@@ -1,8 +1,13 @@
 //
-//  smm_node.c
+//  smm_object.c
 //  SMMarble
 //
 //  Created by Juyeop Kim on 2023/11/05.
+//
+//  게임에 필요한 객체(노드, 음식카드, 축제카드, 수강이력) 정보 저장
+//  - 모든 객체는 한 형태의 구조체(smmObj_object_t)로 표현
+//  - 구조체 정의는 이 파일 안에서만 사용되며, 외부에서는 void* 와 아래 함수로만 접근
+//  - 표준 입출력을 사용하지 않음
 //
 
 #include "smm_common.h"
@@ -11,26 +16,6 @@
 
 #define MAX_NODETYPE    7
 #define MAX_GRADE       9
-
-#define MAX_NODE        50
-
-#define SMMNODE_TYPE_LECTURE        0
-#define SMMNODE_TYPE_RESTAURANT     1
-#define SMMNODE_TYPE_LABORATORY     2
-#define SMMNODE_TYPE_HOME           3
-#define SMMNODE_TYPE_GOTOLAB        4
-#define SMMNODE_TYPE_FOODCHANCE     5
-#define SMMNODE_TYPE_FESTIVAL       6
-
-#define SMMNODE_GRADE_APLUS         0
-#define SMMNODE_GRADE_AZERO         1
-#define SMMNODE_GRADE_AMINU         2
-#define SMMNODE_GRADE_BPLUS         3
-#define SMMNODE_GRADE_BZERO         4
-#define SMMNODE_GRADE_BMINU         5
-#define SMMNODE_GRADE_CPLUS         6
-#define SMMNODE_GRADE_CZERO         7
-#define SMMNODE_GRADE_CMINU         8
 
 
 static char smmNodeName[MAX_NODETYPE][MAX_CHARNAME] = {
@@ -55,29 +40,41 @@ static char smmGradeName[MAX_GRADE][MAX_CHARNAME] = {
     "C-"
 };
 
+//성적 -> 평점 (4.3 만점)
+static const float smmGradePoint[MAX_GRADE] = {
+    4.3f, 4.0f, 3.7f, 3.3f, 3.0f, 2.7f, 2.3f, 2.0f, 1.7f
+};
 
 
+
+/*  객체 구조체 (노드, 음식카드, 축제카드, 수강이력 공통)
+
+    객체 종류      name          type         credit   energy           grade
+    -----------  ------------  -----------  -------  ---------------  -----
+    보드 노드      노드 이름       노드 유형      학점      소요/보충 에너지     -
+    음식 카드      음식 이름       -            -        보충 에너지         -
+    축제 카드      미션 문자열     -            -        -                -
+    수강 이력      강의 이름       강의 유형      학점      소요 에너지         성적
+*/
 typedef struct {
     char name[MAX_CHARNAME];
     int type;
     int credit;
     int energy;
     int grade;
-} smmObj_nodeGrade_t;
+} smmObj_object_t;
 
 
 
-#if 0
-smmObj_node_t smmObj_boardNode[MAX_NODE];
-static int board_nr=0;
-#endif
-
-//object generation
+//object generation (실패하면 NULL)
 void* smmObj_genNodeGradeObj(char* name, int type, int credit, int energy, int grade)
 {
-    smmObj_nodeGrade_t* ptr = malloc(sizeof(smmObj_nodeGrade_t));
+    smmObj_object_t* ptr = malloc(sizeof(smmObj_object_t));
+    if (ptr == NULL)
+        return NULL;
 
-    strcpy(&ptr->name[0] , name);
+    strncpy(ptr->name, name, MAX_CHARNAME - 1);
+    ptr->name[MAX_CHARNAME - 1] = '\0';
     ptr->type = type;
     ptr->credit = credit;
     ptr->energy = energy;
@@ -89,35 +86,52 @@ void* smmObj_genNodeGradeObj(char* name, int type, int credit, int energy, int g
 //member retrieving
 char* smmObj_getNodeGradeName(void *ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
-    return &oPtr->name[0];
+    smmObj_object_t* oPtr = ptr;
+    return oPtr->name;
 }
 
 int smmObj_getNodeGradeType(void *ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
+    smmObj_object_t* oPtr = ptr;
     return oPtr->type;
 }
 
 int smmObj_getNodeGradeCredit(void *ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
+    smmObj_object_t* oPtr = ptr;
     return oPtr->credit;
 }
 
 int smmObj_getNodeGradeEnergy(void *ptr)
 {
-    smmObj_nodeGrade_t* oPtr = (smmObj_nodeGrade_t*)ptr;
+    smmObj_object_t* oPtr = ptr;
     return oPtr->energy;
 }
 
-//element to string
+int smmObj_getNodeGradeGrade(void *ptr)
+{
+    smmObj_object_t* oPtr = ptr;
+    return oPtr->grade;
+}
+
+//element to string / value (범위 밖 값이면 배열 밖을 읽지 않도록 처리)
 char* smmObj_getNodeName(int type)
 {
+    if (type < 0 || type >= MAX_NODETYPE)
+        return "unknown";
     return smmNodeName[type];
 }
 
 char* smmObj_getGradeName(int grade)
 {
+    if (grade < 0 || grade >= MAX_GRADE)
+        return "unknown";
     return smmGradeName[grade];
+}
+
+float smmObj_getGradePoint(int grade)
+{
+    if (grade < 0 || grade >= MAX_GRADE)
+        return 0.0f;
+    return smmGradePoint[grade];
 }
